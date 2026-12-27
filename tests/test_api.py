@@ -53,3 +53,18 @@ def test_validation_and_category_lifecycle(client):
 def test_missing_category(client):
     assert client.post("/expenses", json={"description": "Coffee", "amount": 3, "category_id": 999}).status_code == 404
     assert client.delete("/expenses/999").status_code == 404
+
+
+def test_default_month_and_expense_filters(client):
+    category = client.post("/categories", json={"name": "Transport", "monthly_budget": 0}).json()
+    for day in ["2026-11-30", "2026-12-01"]:
+        response = client.post("/expenses", json={
+            "description": "Bus", "amount": 3.25,
+            "expense_date": day, "category_id": category["id"],
+        })
+        assert response.status_code == 201
+    assert client.get("/summary").status_code == 200
+    filtered = client.get(f"/expenses?month=2026-12&category_id={category['id']}").json()
+    assert len(filtered) == 1
+    assert filtered[0]["expense_date"] == "2026-12-01"
+    assert client.get("/summary?month=2026-12").json()["remaining"] == -3.25
