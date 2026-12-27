@@ -65,6 +65,14 @@ def main() -> None:
             if not thread.is_alive() or time.monotonic() > deadline:
                 raise RuntimeError("The local Ledger server could not start.")
             time.sleep(0.05)
+        if "--check" in sys.argv:
+            # Exercise the packaged assets and API without opening a window.
+            from urllib.request import urlopen
+            for path in ("/", "/api/categories", "/api/summary"):
+                with urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
+                    if response.status != 200:
+                        raise RuntimeError(f"Desktop check failed for {path}")
+            return
         webview.create_window(
             "Ledger", f"http://127.0.0.1:{port}",
             width=1280, height=860, min_size=(760, 540),
