@@ -322,3 +322,5 @@ function SettingsForm({ currency, onCancel, onSaved }) {
     <FormActions onCancel={onCancel} label="Save preferences"/>
   </form>;
 }
+
+createRoot(document.getElementById('root')).render(<App/>);
