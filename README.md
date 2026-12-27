@@ -1,0 +1,84 @@
+# Ledger
+
+A personal expense and budget tracker with a React dashboard, a FastAPI backend, and a SQLite database. Record expenses, organize them into categories, set recurring monthly limits, and review spending by month.
+
+## Run locally
+
+Install Python 3.11 or newer and Node.js 22.12 or newer. Run these commands from the repository root.
+
+### 1. Start the API
+
+On macOS or Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements-dev.txt
+python -m uvicorn backend.main:app --reload --port 8000
+```
+
+On Windows PowerShell, use `py -m venv .venv` and `.venv\Scripts\Activate.ps1` for the first two commands. Then run the remaining commands in the same terminal.
+
+The API runs at [http://127.0.0.1:8000](http://127.0.0.1:8000). Interactive API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+### 2. Start the dashboard
+
+Open a second terminal in the repository root.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards requests beginning with `/api` to the API on port 8000. Set `API_TARGET` when starting Vite if your API runs elsewhere.
+
+### 3. Track your first expense
+
+1. Select **Budgets**, then **Add category**. Enter a name and monthly limit.
+2. Select **Add expense**. Enter a description, amount, date, and category.
+3. Review the overview or open **Transactions** to search, filter, edit, or delete entries.
+4. Use the month selector to review another month. Change the display currency in workspace preferences. This changes the symbol and formatting only.
+
+The database is created at `backend/expenses.db`. It persists across restarts and is excluded from Git. Back it up regularly. If your earlier version created `expenses.db` elsewhere, stop the app, back up the file, and copy it to `backend/expenses.db` before starting this version. The original table names and columns are retained. Category limits apply to every month and changes to a limit affect historical views.
+
+This is a local, single-person application. It has no user accounts or hosted deployment configuration. The Vite proxy is for local development and preview. Do not expose the API or database publicly. For a shared deployment, plan user accounts, data ownership, migrations, hosting, and backups first.
+
+## Project map
+
+| Location | Responsibility |
+| --- | --- |
+| `backend/models.py` | Database tables |
+| `backend/database.py` | Database connection and sessions |
+| `backend/schemas.py` | Input validation and response shapes |
+| `backend/main.py` | HTTP routes and monthly calculations |
+| `frontend/src/main.jsx` | React screens, state, and forms |
+| `frontend/src/api.js` | HTTP requests to the backend |
+| `frontend/src/icons.jsx` | Reusable SVG icons |
+| `frontend/src/styles.css` | Responsive layout and visual styles |
+| `frontend/vite.config.js` | Local frontend server and API proxy |
+| `tests/test_api.py` | API behavior tests using an isolated database |
+
+## Verify changes
+
+From the root with the Python environment activated
+
+```bash
+python -m pytest -q
+cd frontend
+npm run build
+```
+
+Tests use an in-memory database. The build produces static files in `frontend/dist`. The local Vite preview can forward API requests while the backend is running.
+
+## Learn by building
+
+Start with [the learning guide](docs/learning-guide.md). It explains the request flow, Python syntax, HTTP, FastAPI, SQL, React, and a sequence of exercises for rebuilding a small tracker independently. Then follow the [build-along lab](docs/build-along.md) to write a separate working app yourself. Compare your work with this repository after each step.
+
+## Troubleshooting
+
+- **Cannot reach the API:** Check that the backend terminal is running and that `API_TARGET` points to the correct port.
+- **Port already in use:** Stop the other process or choose a different port. If you change the API port, set `API_TARGET` for Vite too.
+- **No transactions shown:** Check the selected month and category filters.
+- **Category cannot be deleted:** Move or delete its expenses first.
+- **Database changes:** Table creation does not migrate existing schemas. Back up your database before changing models and learn a migration tool such as Alembic when schema changes are needed.
