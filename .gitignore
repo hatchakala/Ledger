@@ -13,3 +13,11 @@ frontend/dist/
 .env
 
 notes/
+# Local learning material
+docs/
+
+# Desktop build artifacts
+.venv/
+build/
+dist/
+*.spec

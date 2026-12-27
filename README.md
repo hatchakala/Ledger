@@ -71,9 +71,17 @@ npm run build
 
 Tests use an in-memory database. The build produces static files in `frontend/dist`. The local Vite preview can forward API requests while the backend is running.
 
-## Learn by building
+## Build the macOS desktop app
 
-Start with [the learning guide](docs/learning-guide.md). It explains the request flow, Python syntax, HTTP, FastAPI, SQL, React, and a sequence of exercises for rebuilding a small tracker independently. Then follow the [build-along lab](docs/build-along.md) to write a separate working app yourself. Compare your work with this repository after each step.
+On macOS, activate the Python environment described above, then run
+
+```bash
+./scripts/build-macos.sh
+```
+
+Open `dist/Ledger.app` by double-clicking it. The app starts and stops its local server automatically. Its database lives in `~/Library/Application Support/Ledger/expenses.db` and remains after quitting. To use an existing database, quit Ledger and copy your backed-up `expenses.db` to that location before opening the app. The initial categories are Food, Clothes, Gas, and Miscellaneous.
+
+The build runs on the Mac architecture used to build it. The app is intended for personal local use. To rebuild, run the script again after editing source files.
 
 ## Troubleshooting
 
