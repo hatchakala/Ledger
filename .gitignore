@@ -11,3 +11,5 @@ frontend/dist/
 # macOS / Editor
 .DS_Store
 .env
+
+notes/
