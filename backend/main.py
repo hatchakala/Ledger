@@ -8,8 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
 from .database import create_db_and_tables, get_session
+from .insights import spending_insights
 from .models import Category, Expense
-from .schemas import CategoryInput, CategorySummary, ExpenseInput, Summary
+from .periods import budget_for_period, resolve_period
+from .schemas import CategoryInput, CategorySummary, ExpenseInput, MonthlySpending, Summary
 
 
 @asynccontextmanager
@@ -25,15 +27,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type"],
 )
-
-
-def month_bounds(month: str) -> tuple[date, date]:
-    try:
-        start = date.fromisoformat(month + "-01")
-        end = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
-        return start, end
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Use a valid month in YYYY-MM format")
 
 
 def get_category_or_404(category_id: int, session: Session) -> Category:
@@ -101,13 +94,16 @@ def delete_category(category_id: int, session: Session = Depends(get_session)):
 @app.get("/expenses", response_model=list[Expense])
 def list_expenses(
     month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    start_date: date | None = None,
+    end_date: date | None = None,
     category_id: int | None = None,
     session: Session = Depends(get_session),
 ):
     statement = select(Expense)
-    if month:
-        start, end = month_bounds(month)
-        statement = statement.where(Expense.expense_date >= start, Expense.expense_date < end)
+    period = resolve_period(month, start_date, end_date)
+    if period:
+        start, end = period
+        statement = statement.where(Expense.expense_date >= start, Expense.expense_date <= end)
     if category_id is not None:
         statement = statement.where(Expense.category_id == category_id)
     return session.exec(statement.order_by(Expense.expense_date.desc(), Expense.id.desc())).all()
@@ -144,28 +140,44 @@ def delete_expense(expense_id: int, session: Session = Depends(get_session)):
 
 @app.get("/summary", response_model=Summary)
 def get_summary(
-    month: str = Query(default_factory=lambda: date.today().strftime("%Y-%m"), pattern=r"^\d{4}-\d{2}$"),
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    start_date: date | None = None,
+    end_date: date | None = None,
     session: Session = Depends(get_session),
 ):
-    start, end = month_bounds(month)
+    start, end = resolve_period(month, start_date, end_date, default_to_month=True)
     categories = session.exec(select(Category).order_by(Category.name)).all()
     expenses = session.exec(
-        select(Expense).where(Expense.expense_date >= start, Expense.expense_date < end)
+        select(Expense).where(Expense.expense_date >= start, Expense.expense_date <= end)
     ).all()
     totals: dict[int, Decimal] = {}
+    monthly_totals: dict[str, Decimal] = {}
+    monthly_counts: dict[str, int] = {}
     for expense in expenses:
         totals[expense.category_id] = totals.get(expense.category_id, Decimal("0")) + Decimal(str(expense.amount))
+        key = expense.expense_date.strftime("%Y-%m")
+        monthly_totals[key] = monthly_totals.get(key, Decimal("0")) + Decimal(str(expense.amount))
+        monthly_counts[key] = monthly_counts.get(key, 0) + 1
     rows = []
     for category in categories:
         spent = totals.get(category.id, Decimal("0"))
+        period_budget = budget_for_period(category.monthly_budget, start, end)
         rows.append(CategorySummary(
             category_id=category.id,
             category_name=category.name,
             monthly_budget=category.monthly_budget,
+            period_budget=float(period_budget),
             total_spent=float(spent),
-            remaining=float(Decimal(str(category.monthly_budget)) - spent),
+            remaining=float(period_budget - spent),
         ))
-    budget = sum((Decimal(str(c.monthly_budget)) for c in categories), Decimal("0"))
+    budget = sum((Decimal(str(c.period_budget)) for c in rows), Decimal("0"))
     spent = sum(totals.values(), Decimal("0"))
-    return Summary(month=month, total_spent=float(spent), total_budget=float(budget),
-                   remaining=float(budget - spent), expense_count=len(expenses), categories=rows)
+    same_month = start.year == end.year and start.month == end.month
+    return Summary(month=start.strftime("%Y-%m") if same_month else "",
+                   start_date=start, end_date=end, period_days=(end - start).days + 1,
+                   total_spent=float(spent), total_budget=float(budget),
+                   remaining=float(budget - spent), expense_count=len(expenses), categories=rows,
+                   insights=spending_insights(rows, expenses),
+                   months=[MonthlySpending(month=key, total_spent=float(monthly_totals[key]),
+                                           expense_count=monthly_counts[key])
+                           for key in sorted(monthly_totals)])

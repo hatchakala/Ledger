@@ -31,14 +31,32 @@ class CategorySummary(SQLModel):
     category_id: int
     category_name: str
     monthly_budget: float
+    period_budget: float
     total_spent: float
     remaining: float
 
 
+class SpendingInsight(SQLModel):
+    title: str
+    detail: str
+    potential_savings: float | None = None
+
+
+class MonthlySpending(SQLModel):
+    month: str
+    total_spent: float
+    expense_count: int
+
+
 class Summary(SQLModel):
     month: str
+    start_date: date
+    end_date: date
+    period_days: int
     total_spent: float
     total_budget: float
     remaining: float
     expense_count: int
     categories: list[CategorySummary]
+    insights: list[SpendingInsight]
+    months: list[MonthlySpending]
