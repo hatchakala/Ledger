@@ -1,6 +1,6 @@
 # Ledger
 
-A personal expense and budget tracker with a React dashboard, a FastAPI backend, and a SQLite database. Record expenses, organize them into categories, set recurring monthly limits, and review spending by month.
+A personal expense and budget tracker with a React dashboard, a FastAPI backend, and a SQLite database. Record expenses, organize them into categories, set recurring monthly limits, and review spending over any date range.
 
 ## Run locally
 
@@ -38,7 +38,10 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards requests begi
 1. Select **Budgets**, then **Add category**. Enter a name and monthly limit.
 2. Select **Add expense**. Enter a description, amount, date, and category.
 3. Review the overview or open **Transactions** to search, filter, edit, or delete entries.
-4. Use the month selector to review another month. Change the display currency in workspace preferences. This changes the symbol and formatting only.
+4. Use the time period controls to choose a month, a year, or exact start and end dates. Select **Apply dates** after editing a custom range. The overview shows monthly totals and savings insights based on your recorded expenses.
+5. Change the display currency in workspace preferences. This changes the symbol and formatting only.
+
+Savings insights run locally using spending totals, repeated descriptions, and budget limits. They require no AI service or API key. Partial months use a daily share of the monthly budget.
 
 The database is created at `backend/expenses.db`. It persists across restarts and is excluded from Git. Back it up regularly. If your earlier version created `expenses.db` elsewhere, stop the app, back up the file, and copy it to `backend/expenses.db` before starting this version. The original table names and columns are retained. Category limits apply to every month and changes to a limit affect historical views.
 
